@@ -1,0 +1,45 @@
+name: Build Android AAB
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare Godot
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates ~/.config/godot
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+          cp -r /root/.config/godot/* ~/.config/godot/ 2>/dev/null || true
+
+      - name: Android build template (Gradle)
+        run: |
+          mkdir -p android/build
+          unzip -q ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip -d android/build
+          echo "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+
+      - name: Signing key
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > /tmp/upload.keystore
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/upload.keystore" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${{ secrets.ANDROID_KEYSTORE_USER }}" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+
+      - name: Import and build AAB
+        run: |
+          mkdir -p build
+          godot --headless --import || true
+          godot --headless --export-release "Android" build/well_then_catch.aab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: well-then-catch-aab
+          path: build/well_then_catch.aab
