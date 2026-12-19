@@ -28,9 +28,9 @@ jobs:
 
       - name: Signing key
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '[:spase:]' | base64 --decode > /tmp/upload.keystore
+          mv upload.keystore /tmp/upload.keystore
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/upload.keystore" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${{ secrets.ANDROID_KEYSTORE_USER }}" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=upload" >> $GITHUB_ENV
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
 
       - name: Import and build AAB
